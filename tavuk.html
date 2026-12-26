@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Tavuk Fırtınası</title>
+<meta name="claude:search" content="Telefonda parmakla oynanan uzay atış oyunu. Tavuk dalgalarını vurur, düşen butları toplar, silahını güçlendirir, dev tavukla savaşırsın.">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#0d0630;color:#fff;font:800 16px ui-rounded,system-ui,sans-serif;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;color-scheme:dark}
+canvas{position:fixed;inset:0;width:100%;height:100%}
+#ust{position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top,0px) + 8px);display:flex;justify-content:space-between;align-items:center;white-space:pre}
+button{font:inherit;border:0;border-radius:30px;padding:12px 22px;background:#ffd12e;color:#3a1600;box-shadow:0 4px 0 #c46a00}
+#perde{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:16px;text-align:center;padding:22px;background:#0d0630cc}
+#perde[hidden]{display:none}h1{margin:0;font-size:38px}p{margin:0;max-width:30ch;white-space:pre-line}
+</style></head><body>
+<canvas id="c"></canvas>
+<div id="ust"><span id="bilgi"></span><button id="dur">II</button></div>
+<div id="perde"><h1 id="baslik"></h1><p id="metin"></p><button id="guc"></button><button id="devam"></button></div>
+<script>
+const $=i=>document.getElementById(i),c=$('c'),x=c.getContext('2d');
+let k={dalga:1,but:0,silah:1,puan:0,rekor:0};
+try{Object.assign(k,JSON.parse(localStorage.getItem('tavuk')))}catch(e){}
+const kaydet=()=>{try{localStorage.setItem('tavuk',JSON.stringify(k))}catch(e){}};
+let W,H,oyun=false,gemi,T=[],M=[],Y=[],B=[],E=[],can=3,t=0,son=0,ates=0,koru=0,sars=0,yon=1,A,yazi='',yz=0;
+const R=(a,b)=>a+Math.random()*(b-a);
+const yildizlar=[...Array(70)].map(()=>[Math.random(),Math.random(),R(1,3)]);
+function bip(f,s,tip='square',v=.05,f2){if(!A)return;const o=A.createOscillator(),g=A.createGain(),n=A.currentTime;o.type=tip;o.frequency.setValueAtTime(f,n);if(f2)o.frequency.exponentialRampToValueAtTime(f2,n+s);g.gain.setValueAtTime(v,n);g.gain.exponentialRampToValueAtTime(.001,n+s);o.connect(g);g.connect(A.destination);o.start();o.stop(n+s)}
+function boyut(){W=innerWidth;H=innerHeight;const r=Math.min(devicePixelRatio||1,2);c.width=W*r;c.height=H*r;x.setTransform(r,0,0,r,0,0);if(gemi)gemi.y=H-110}
+function emo(e,a,b,s,don=0){x.save();x.translate(a,b);x.rotate(don);x.font=s+'px serif';x.textAlign='center';x.textBaseline='middle';x.fillStyle='#fff';x.fillText(e,0,0);x.restore()}
+function dalga(){T=[];Y=[];M=[];const d=k.dalga;yazi=d%4==0?'DEV TAVUK!':'Dalga '+d;yz=1.8;
+if(d%4==0)T.push({x:W/2,y:-80,hx:W/2,hy:H*.22,s:130,can:30+d*8,max:30+d*8,boss:1,f:0});
+else{const sut=5,sat=Math.min(2+Math.floor(d/2),5);for(let i=0;i<sat;i++)for(let j=0;j<sut;j++)T.push({x:j%2?-50:W+50,y:-50-i*60,hx:W*(.14+j*.18),hy:110+i*54,s:44,can:1+Math.floor((d+i)/5),f:R(0,6)})}}
+function parca(a,b,n,e){for(let i=0;i<n;i++)E.push({x:a,y:b,vx:R(-200,200),vy:R(-220,120),o:R(.4,1),e,d:R(0,6)})}
+function vurul(){if(koru>0)return;can--;koru=2;sars=.4;k.silah=Math.max(1,k.silah-1);parca(gemi.x,gemi.y,14,'💥');bip(200,.5,'sawtooth',.15,40);if(can<=0){const p=k.puan;k.rekor=Math.max(k.rekor,p);k.puan=0;can=3;dalga();perde('Tavuklar kazandı',`Puanın ${p}\nRekorun ${k.rekor}`,'Tekrar dene')}}
+function guncelle(dt){t+=dt;koru-=dt;sars-=dt;yz-=dt;ates-=dt;
+if(ates<=0){ates=.24;const n=Math.min(k.silah,5);for(let i=0;i<n;i++){const s=i-(n-1)/2;M.push({x:gemi.x+s*12,y:gemi.y-30,vx:s*70})}bip(900,.05,'square',.015,300)}
+for(const m of M){m.y-=620*dt;m.x+=m.vx*dt}
+const kay=Math.sin(t*1.2)*W*.07;
+for(const v of T){v.f+=dt;
+ if(v.dal){v.y+=(200+k.dalga*8)*dt;v.x+=Math.sin(v.f*4)*120*dt;if(v.y>H+50){v.y=-50;v.dal=0}}
+ else{const gx=v.boss?W/2+Math.sin(t*.8)*W*.3:v.hx+kay,u=Math.min(1,dt*2.5);v.x+=(gx-v.x)*u;v.y+=(v.hy+Math.sin(v.f*3)*6-v.y)*u;if(!v.boss&&Math.random()<dt*.012*Math.min(k.dalga,10))v.dal=1}
+ if(Math.random()<dt*(v.boss?1.6:.03+k.dalga*.005)){for(let i=v.boss?-2:0;i<=(v.boss?2:0);i++)Y.push({x:v.x,y:v.y+v.s*.4,vx:i*60,vy:170+k.dalga*10});bip(400,.12,'sine',.05,150)}
+ for(const m of M)if(!m.bitti&&v.can>0&&Math.hypot(m.x-v.x,m.y-v.y)<v.s*.5){m.bitti=1;v.can--;parca(m.x,m.y,2,'🪶');v.vur=.1;
+  if(v.can<=0){k.puan+=v.boss?1000:50;parca(v.x,v.y,v.boss?30:8,'🪶');parca(v.x,v.y,v.boss?10:1,'💥');for(let i=0;i<(v.boss?12:1);i++)B.push({x:v.x+(v.boss?R(-60,60):0),y:v.y,vy:R(-180,-60),vx:R(-50,50),d:0});if(v.boss||Math.random()<.06)B.push({x:v.x,y:v.y,vy:60,vx:0,d:0,hediye:1});bip(700,.25,'sawtooth',.09,120)}}
+ v.vur-=dt;if(Math.hypot(v.x-gemi.x,v.y-gemi.y)<v.s*.4+18)vurul()}
+T=T.filter(v=>v.can>0);M=M.filter(m=>!m.bitti&&m.y>-20);
+for(const y of Y){y.x+=y.vx*dt;y.y+=y.vy*dt;if(Math.hypot(y.x-gemi.x,y.y-gemi.y)<24){y.bitti=1;vurul()}}Y=Y.filter(y=>!y.bitti&&y.y<H+20);
+for(const b of B){b.vy=Math.min(b.vy+300*dt,190);b.x+=b.vx*dt;b.y+=b.vy*dt;b.d+=dt*4;if(Math.hypot(b.x-gemi.x,b.y-gemi.y)<42){b.bitti=1;if(b.hediye){k.silah=Math.min(5,k.silah+1);bip(400,.4,'triangle',.15,1400)}else{k.but++;k.puan+=10;bip(1000,.12,'triangle',.12,1600)}}}
+B=B.filter(b=>!b.bitti&&b.y<H+30);
+for(const e of E){e.x+=e.vx*dt;e.y+=e.vy*dt;e.vy+=250*dt;e.o-=dt;e.d+=dt*5}E=E.filter(e=>e.o>0);
+if(!T.length&&oyun){k.dalga++;kaydet();dalga();[523,659,784,1047].forEach((f,i)=>setTimeout(()=>bip(f,.2,'square',.08),i*100))}
+}
+function ciz(){const g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,'#0d0630');g.addColorStop(1,['#6b1fa8','#0b5f8a','#8a1f4f','#14704a'][(k.dalga-1)%4]);x.fillStyle=g;x.fillRect(0,0,W,H);
+for(const[a,b,s]of yildizlar){x.fillStyle='#fff9';x.fillRect(a*W,(b*H+t*s*40)%H,s,s*2)}
+emo('🪐',W*.82,H*.3,70);
+x.save();if(sars>0)x.translate(R(-7,7),R(-7,7));
+x.shadowColor='#5ff';x.shadowBlur=10;x.fillStyle='#aff';for(const m of M)x.fillRect(m.x-2,m.y,4,16);x.shadowBlur=0;
+for(const v of T){emo('🐔',v.x,v.y,v.s*(v.vur>0?1.2:1),Math.sin(v.f*8)*.15);if(v.boss){emo('👑',v.x,v.y-78,44);x.fillStyle='#0008';x.fillRect(W*.2,86,W*.6,10);x.fillStyle='#ff3b6b';x.fillRect(W*.2,86,W*.6*v.can/v.max,10)}}
+for(const y of Y)emo('🥚',y.x,y.y,24);
+for(const b of B)emo(b.hediye?'🎁':'🍗',b.x,b.y,b.hediye?38:34,b.d);
+if(!(koru>0&&Math.floor(t*12)%2)){emo('🔥',gemi.x,gemi.y+34,22+Math.random()*10,Math.PI);emo('🚀',gemi.x,gemi.y,54,-Math.PI/4)}
+for(const e of E){x.globalAlpha=Math.min(1,e.o*2);emo(e.e,e.x,e.y,20,e.d)}x.globalAlpha=1;x.restore();
+if(yz>0){x.fillStyle='#ffd12e';x.font='800 36px system-ui';x.textAlign='center';x.fillText(yazi,W/2,H*.55)}
+$('bilgi').textContent=`${'❤️'.repeat(can)}  🍗 ${k.but}  ⭐ ${k.puan}`}
+function kare(z){const dt=Math.min((z-son)/1000,.04);son=z;if(oyun)guncelle(dt);ciz();requestAnimationFrame(kare)}
+const fiyat=()=>k.silah*40;
+function gucYaz(){$('guc').textContent=k.silah>=5?'Silah en güçlü':`Silahı güçlendir: ${fiyat()} 🍗`}
+function perde(b,m,d){oyun=false;iz=null;$('baslik').textContent=b;$('metin').textContent=m;$('devam').textContent=d;gucYaz();$('perde').hidden=false;kaydet()}
+$('guc').onclick=()=>{if(k.silah<5&&k.but>=fiyat()){k.but-=fiyat();k.silah++;kaydet();gucYaz()}};
+$('devam').onclick=()=>{const Q=window.AudioContext||window.webkitAudioContext;if(Q){A=A||new Q();A.resume()}$('perde').hidden=true;oyun=true};
+const duraklat=()=>{if(oyun)perde('Mola','Topladığın butlarla silahını güçlendir.','Devam et')};
+$('dur').onclick=duraklat;document.addEventListener('visibilitychange',()=>{if(document.hidden)duraklat()});addEventListener('pagehide',duraklat);
+let iz=null;
+c.addEventListener('pointerdown',e=>iz=[e.clientX,e.clientY]);
+c.addEventListener('pointermove',e=>{if(!oyun||!iz)return;gemi.x=Math.max(24,Math.min(W-24,gemi.x+(e.clientX-iz[0])*1.3));gemi.y=Math.max(H*.45,Math.min(H-50,gemi.y+(e.clientY-iz[1])*1.3));iz=[e.clientX,e.clientY]});
+addEventListener('pointerup',()=>iz=null);addEventListener('resize',boyut);
+boyut();gemi={x:W/2,y:H-110};dalga();
+perde('Tavuk Fırtınası','Parmağını sürükle, roket kendisi ateş eder.\nButları topla, yumurtalardan kaç.',k.dalga>1?'Devam et':'Başla');
+requestAnimationFrame(kare);
+</script></body></html>
